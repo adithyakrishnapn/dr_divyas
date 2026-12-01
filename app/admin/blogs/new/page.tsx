@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireAdminSession } from "@/lib/auth";
+import { getBlogAuthors } from "@/lib/blog";
 import { NewBlogForm } from "./new-blog-form";
 import { buildMetadata } from "@/lib/seo";
 
@@ -12,5 +13,6 @@ export const metadata: Metadata = buildMetadata({
 
 export default async function NewBlogPage() {
   await requireAdminSession();
-  return <NewBlogForm />;
+  const authors = await getBlogAuthors();
+  return <NewBlogForm authors={authors} />;
 }

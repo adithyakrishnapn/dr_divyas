@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireAdminSession } from "@/lib/auth";
-import { getPostBySlug } from "@/lib/blog";
+import { getBlogAuthors, getPostBySlug } from "@/lib/blog";
 import { BlogEditorForm } from "../new/new-blog-form";
 import { buildMetadata } from "@/lib/seo";
 
@@ -31,6 +31,7 @@ export default async function BlogEditPage({ params }: BlogEditPageProps) {
   if (!post) {
     notFound();
   }
+  const authors = await getBlogAuthors();
 
   return (
     <BlogEditorForm
@@ -48,7 +49,11 @@ export default async function BlogEditPage({ params }: BlogEditPageProps) {
         canonicalUrl: post.canonicalUrl ?? "",
         contentHtml: post.contentHtml,
         published: post.published,
+        authorId: post.authorId,
+        reviewedAt: post.reviewedAt ?? post.date,
+        references: post.references?.join("\n") ?? "",
       }}
+      authors={authors}
     />
   );
 }

@@ -4,8 +4,14 @@ import { NextResponse } from "next/server";
 const ADMIN_SESSION_COOKIE_NAME = "admin_session";
 const PORTAL_SESSION_COOKIE_NAME = "portal_session";
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const url = request.nextUrl.pathname;
+
+  if (url === "/blog/best-dermatologist-coimbatore-hair-loss-treatment") {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = "/blog/best-dermatologist-for-hair-loss-treatment-in-coimbatore";
+    return NextResponse.redirect(redirectUrl, 301);
+  }
 
   if (url.startsWith("/portal")) {
     const isLoginPage = url === "/portal/login";
@@ -41,6 +47,7 @@ export const config = {
   matcher: [
     "/admin/dashboard/:path*",
     "/admin/blogs/:path*",
+    "/blog/best-dermatologist-coimbatore-hair-loss-treatment",
     "/portal",
     "/portal/:path*",
   ],

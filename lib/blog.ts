@@ -19,6 +19,18 @@ export type BlogPost = {
   views: number;
   /** Custom canonical URL. When blank or absent, the page self-references as canonical. */
   canonicalUrl?: string;
+  authorId?: string;
+  reviewedAt?: string;
+  references?: string[];
+};
+
+export type BlogAuthor = {
+  id: string;
+  name: string;
+  credentials: string;
+  role: string;
+  registrationNumber: string;
+  registrationAuthority: string;
 };
 
 type FirestoreBlogDoc = {
@@ -35,6 +47,9 @@ type FirestoreBlogDoc = {
   published?: boolean;
   views?: number;
   canonicalUrl?: string;
+  authorId?: string;
+  reviewedAt?: string;
+  references?: string[];
 };
 
 export type CreateBlogInput = {
@@ -49,6 +64,9 @@ export type CreateBlogInput = {
   published?: boolean;
   /** Optional custom canonical URL. Leave blank for self-referencing canonical. */
   canonicalUrl?: string;
+  authorId?: string;
+  reviewedAt?: string;
+  references?: string[];
 };
 
 export type UpdateBlogInput = CreateBlogInput;
@@ -113,7 +131,14 @@ const legacyBlogPosts: Array<{
 ];
 
 const BLOG_COLLECTION = "blogs";
+const BLOG_AUTHOR_COLLECTION = "blogAuthors";
 const LOCAL_BLOG_STORE_PATH = path.join(process.cwd(), "data", "blogs.json");
+const LOCAL_BLOG_AUTHORS_PATH = path.join(process.cwd(), "data", "blog-authors.json");
+const DEFAULT_BLOG_AUTHOR_ID = "dr-divya-shanmugam";
+const LEGACY_HAIR_LOSS_SLUG = "best-dermatologist-coimbatore-hair-loss-treatment";
+const DEFAULT_BLOG_REFERENCES = [
+  "American Academy of Dermatology Association. Patient education resources. https://www.aad.org/public",
+];
 
 function canPersistToLocalBlogStore() {
   return process.env.NODE_ENV === "development" && process.env.VERCEL !== "1";
@@ -242,6 +267,25 @@ export function ensureHeadingIds(html: string): string {
   );
 }
 
+export function getDefaultBlogAuthor(): BlogAuthor {
+  return {
+    id: DEFAULT_BLOG_AUTHOR_ID,
+    name: "Dr. Divya Shanmugam",
+    credentials: "MD (DVL)",
+    role: "Dermatologist & Trichologist",
+    registrationNumber: "112496",
+    registrationAuthority: "Tamil Nadu Medical Council",
+  };
+}
+
+function normalizeReferences(references?: string[]) {
+  return (references ?? []).map((reference) => reference.trim()).filter(Boolean);
+}
+
+export function getBlogReferences(post: BlogPost) {
+  return post.references?.length ? post.references : DEFAULT_BLOG_REFERENCES;
+}
+
 function mapLegacyPost(post: (typeof legacyBlogPosts)[number]): BlogPost {
   const contentHtml = post.content.map((paragraph) => `<p>${paragraph}</p>`).join("\n");
 
@@ -302,6 +346,9 @@ function mapFirestorePost(data: FirestoreBlogDoc): BlogPost | null {
     published: data.published ?? true,
     views: Number(data.views ?? 0),
     canonicalUrl: normalizeCanonicalUrl(data.canonicalUrl),
+    authorId: data.authorId || DEFAULT_BLOG_AUTHOR_ID,
+    reviewedAt: data.reviewedAt || data.date,
+    references: normalizeReferences(data.references),
   };
 }
 
@@ -319,6 +366,9 @@ function toFirestoreBlogDoc(payload: FirestoreBlogDoc) {
     published: payload.published ?? true,
     views: payload.views ?? 0,
     canonicalUrl: payload.canonicalUrl ?? null,
+    authorId: payload.authorId ?? DEFAULT_BLOG_AUTHOR_ID,
+    reviewedAt: payload.reviewedAt ?? payload.date,
+    references: normalizeReferences(payload.references),
   };
 
   if (payload.image?.trim()) {
@@ -557,6 +607,24 @@ const hairLossPostHtml = sanitizeHtml(
 
 <h3>What causes excessive hair fall?</h3>
 <p>Excessive hair fall can be caused by genetic pattern hair loss, nutritional deficiencies, thyroid problems, PCOS, stress, illness, certain medications, scalp conditions, or a combination of these factors. A proper evaluation helps identify the likely cause in your case.</p>
+
+<h3>Can hair loss be treated successfully?</h3>
+<p>Many types of hair loss can be managed, but treatment depends on the cause and how long it has been present. A dermatologist can explain realistic outcomes after examining your scalp and medical history.</p>
+
+<h3>Does PRP work for every type of hair loss?</h3>
+<p>No. PRP may be considered for selected people with pattern hair loss, but it is not suitable for every diagnosis and cannot guarantee regrowth. A proper assessment helps determine whether it belongs in your treatment plan.</p>
+
+<h3>Should I take supplements for hair fall?</h3>
+<p>Supplements are useful when a deficiency or specific need has been identified. Taking them without advice may not address the cause, so discuss persistent shedding with a dermatologist before starting supplements.</p>
+
+<h3>How long does it take to see improvement?</h3>
+<p>Hair grows slowly, so treatment usually needs several months before progress can be assessed. Your dermatologist can set a follow-up schedule and explain what changes to monitor.</p>
+
+<h3>Can stress cause hair loss?</h3>
+<p>Physical or emotional stress can trigger increased shedding in some people, often after a delay. If shedding is persistent, severe, or associated with other symptoms, an evaluation can help rule out other causes.</p>
+
+<h3>When should I seek urgent medical advice?</h3>
+<p>Arrange an assessment for sudden or patchy hair loss, scalp pain or inflammation, or hair loss accompanied by other concerning symptoms. Prompt evaluation can help identify causes that need specific treatment.</p>
 `),
   sanitizeOptions,
 );
@@ -577,6 +645,9 @@ const hairLossPost: BlogPost = {
     "Comprehensive guide to hair loss causes, dermatologist diagnosis, PRP therapy, and hair fall treatment options in Coimbatore.",
   published: true,
   views: 0,
+  authorId: DEFAULT_BLOG_AUTHOR_ID,
+  reviewedAt: "2026-04-20",
+  references: DEFAULT_BLOG_REFERENCES,
 };
 
 const hairLossMenPostHtml = sanitizeHtml(
@@ -735,15 +806,14 @@ const hairLossMenPost: BlogPost = {
     "Guide to hair loss treatment for men in Coimbatore — causes, PRP therapy, medical options, and how a dermatologist evaluates and treats male hair loss.",
   published: true,
   views: 0,
+  authorId: DEFAULT_BLOG_AUTHOR_ID,
+  reviewedAt: "2026-05-10",
+  references: DEFAULT_BLOG_REFERENCES,
 };
 
 export const blogPosts: BlogPost[] = [
   ...legacyBlogPosts.map(mapLegacyPost),
   hairLossPost,
-  {
-    ...hairLossPost,
-    slug: "best-dermatologist-coimbatore-hair-loss-treatment",
-  },
   hairLossMenPost,
 ];
 
@@ -762,6 +832,94 @@ async function writeLocalPosts(posts: BlogPost[]) {
   await writeFile(LOCAL_BLOG_STORE_PATH, JSON.stringify(posts, null, 2), "utf8");
 }
 
+async function readLocalAuthors(): Promise<BlogAuthor[]> {
+  try {
+    const raw = await readFile(LOCAL_BLOG_AUTHORS_PATH, "utf8");
+    const parsed = JSON.parse(raw) as BlogAuthor[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writeLocalAuthors(authors: BlogAuthor[]) {
+  await mkdir(path.dirname(LOCAL_BLOG_AUTHORS_PATH), { recursive: true });
+  await writeFile(LOCAL_BLOG_AUTHORS_PATH, JSON.stringify(authors, null, 2), "utf8");
+}
+
+export async function getBlogAuthors(): Promise<BlogAuthor[]> {
+  const defaultAuthor = getDefaultBlogAuthor();
+  const localAuthors = await readLocalAuthors();
+
+  if (!isFirebaseAdminConfigured()) {
+    return [defaultAuthor, ...localAuthors.filter((author) => author.id !== defaultAuthor.id)];
+  }
+
+  try {
+    const snapshot = await getFirebaseAdminDb().collection(BLOG_AUTHOR_COLLECTION).get();
+    const firestoreAuthors = snapshot.docs.map((document) => {
+      const data = document.data();
+      return {
+        id: document.id,
+        name: String(data.name ?? ""),
+        credentials: String(data.credentials ?? ""),
+        role: String(data.role ?? ""),
+        registrationNumber: String(data.registrationNumber ?? ""),
+        registrationAuthority: String(data.registrationAuthority ?? ""),
+      };
+    });
+    return [defaultAuthor, ...firestoreAuthors.filter((author) => author.id !== defaultAuthor.id)];
+  } catch (error) {
+    console.error("Failed to load blog authors from Firestore.", error);
+    return [defaultAuthor, ...localAuthors.filter((author) => author.id !== defaultAuthor.id)];
+  }
+}
+
+export async function createBlogAuthor(input: Omit<BlogAuthor, "id">): Promise<BlogAuthor> {
+  const author = {
+    id: crypto.randomUUID(),
+    name: input.name.trim(),
+    credentials: input.credentials.trim(),
+    role: input.role.trim(),
+    registrationNumber: input.registrationNumber.trim(),
+    registrationAuthority: input.registrationAuthority.trim(),
+  };
+
+  if (!author.name || !author.credentials || !author.role || !author.registrationNumber || !author.registrationAuthority) {
+    throw new Error("Complete all author details before saving.");
+  }
+
+  const currentAuthors = await getBlogAuthors();
+  if (currentAuthors.some((existing) => existing.name.toLowerCase() === author.name.toLowerCase())) {
+    throw new Error("An author with this name already exists.");
+  }
+
+  if (isFirebaseAdminConfigured()) {
+    try {
+      const { id, ...authorData } = author;
+      await getFirebaseAdminDb().collection(BLOG_AUTHOR_COLLECTION).doc(id).set(authorData);
+      return author;
+    } catch (error) {
+      if (!shouldFallbackToLocalStore(error)) {
+        throw error instanceof Error ? error : new Error("Unable to save blog author to Firestore.");
+      }
+    }
+  } else if (!canPersistToLocalBlogStore()) {
+    throw getRemoteBlogPersistError();
+  }
+
+  const localAuthors = await readLocalAuthors();
+  await writeLocalAuthors([...localAuthors, author]);
+  return author;
+}
+
+async function assertBlogAuthorExists(authorId: string) {
+  const authors = await getBlogAuthors();
+  if (!authors.some((author) => author.id === authorId)) {
+    throw new Error("Select a valid blog author.");
+  }
+}
+
 function dedupePosts(posts: BlogPost[]) {
   const bySlug = new Map<string, BlogPost>();
 
@@ -770,6 +928,12 @@ function dedupePosts(posts: BlogPost[]) {
   }
 
   return [...bySlug.values()];
+}
+
+function filterPublicPosts(posts: BlogPost[]) {
+  return posts.filter(
+    (post) => post.published !== false && post.slug !== LEGACY_HAIR_LOSS_SLUG,
+  );
 }
 
 function sortByDateDesc(posts: BlogPost[]) {
@@ -823,15 +987,15 @@ async function deleteLocalPost(slug: string) {
 
 export async function getPublishedPosts() {
   if (!isFirebaseAdminConfigured()) {
-    return (await getLocalPostsMerged()).filter((post) => post.published !== false);
+    return filterPublicPosts(await getLocalPostsMerged());
   }
 
   try {
     const merged = await mergePostsWithFirestore(await getFirestorePosts());
-    return merged.filter((post) => post.published !== false);
+    return filterPublicPosts(merged);
   } catch (error) {
     console.error("Failed to load published blog posts from Firestore.", error);
-    return (await getLocalPostsMerged()).filter((post) => post.published !== false);
+    return filterPublicPosts(await getLocalPostsMerged());
   }
 }
 
@@ -850,23 +1014,20 @@ export async function getAllPostsForAdmin() {
 
 export async function getPostBySlug(slug: string) {
   const normalizedSlug = slug.trim().toLowerCase();
-
-  const builtInMatch = blogPosts.find(
-    (post) =>
-      post.slug === normalizedSlug ||
-      (normalizedSlug.includes("hair-loss") &&
-        normalizedSlug.includes("coimbatore") &&
-        post.slug.includes("hair-loss"))
-  );
-
-  if (builtInMatch) {
-    return builtInMatch;
-  }
+  const builtInMatch = blogPosts.find((post) => post.slug === normalizedSlug);
 
   if (isFirebaseAdminConfigured()) {
     try {
       const firestorePost = (await getFirestorePosts()).find((post) => post.slug === normalizedSlug);
       if (firestorePost) {
+        if (
+          normalizedSlug === hairLossMenPost.slug &&
+          (firestorePost.title === hairLossPost.title ||
+            firestorePost.contentHtml === hairLossPost.contentHtml)
+        ) {
+          return hairLossMenPost;
+        }
+
         return {
           ...firestorePost,
           contentHtml: sanitizeHtml(ensureHeadingIds(firestorePost.contentHtml), sanitizeOptions),
@@ -877,7 +1038,7 @@ export async function getPostBySlug(slug: string) {
     }
   }
 
-  const localPost = (await getLocalPostsMerged()).find((post) => post.slug === normalizedSlug);
+  const localPost = (await readLocalPosts()).find((post) => post.slug === normalizedSlug);
   if (localPost) {
     return {
       ...localPost,
@@ -885,7 +1046,7 @@ export async function getPostBySlug(slug: string) {
     };
   }
 
-  return undefined;
+  return builtInMatch;
 }
 
 export async function getAllPostsForSitemap() {
@@ -894,6 +1055,8 @@ export async function getAllPostsForSitemap() {
 
 export async function createBlogPost(input: CreateBlogInput) {
   const normalizedSlug = input.slug.trim().toLowerCase();
+  const authorId = input.authorId?.trim() || DEFAULT_BLOG_AUTHOR_ID;
+  await assertBlogAuthorExists(authorId);
 
   const cleanHtml = sanitizeHtml(ensureHeadingIds(input.contentHtml), sanitizeOptions);
   const payload: FirestoreBlogDoc = {
@@ -910,6 +1073,9 @@ export async function createBlogPost(input: CreateBlogInput) {
     published: input.published ?? true,
     views: 0,
     canonicalUrl: normalizeCanonicalUrl(input.canonicalUrl),
+    authorId,
+    reviewedAt: input.reviewedAt?.trim() || new Date().toISOString().slice(0, 10),
+    references: normalizeReferences(input.references),
   };
 
   if (isFirebaseAdminConfigured()) {
@@ -989,6 +1155,8 @@ export async function createBlogPost(input: CreateBlogInput) {
 export async function updateBlogPost(currentSlug: string, input: UpdateBlogInput) {
   const normalizedCurrentSlug = currentSlug.trim().toLowerCase();
   const normalizedNextSlug = input.slug.trim().toLowerCase();
+  const authorId = input.authorId?.trim() || DEFAULT_BLOG_AUTHOR_ID;
+  await assertBlogAuthorExists(authorId);
   const cleanHtml = sanitizeHtml(ensureHeadingIds(input.contentHtml), sanitizeOptions);
   const existingPost = await findAnyPostBySlug(normalizedCurrentSlug);
 
@@ -1009,6 +1177,9 @@ export async function updateBlogPost(currentSlug: string, input: UpdateBlogInput
     published: input.published ?? existingPost.published,
     readTime: getReadTimeFromHtml(cleanHtml),
     canonicalUrl: normalizeCanonicalUrl(input.canonicalUrl),
+    authorId,
+    reviewedAt: input.reviewedAt?.trim() || existingPost.reviewedAt || existingPost.date,
+    references: normalizeReferences(input.references),
   };
 
   if (isFirebaseAdminConfigured()) {

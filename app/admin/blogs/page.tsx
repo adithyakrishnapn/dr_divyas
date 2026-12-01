@@ -26,6 +26,12 @@ export default async function AdminBlogsPage() {
         </div>
         <div className="flex items-center gap-3">
           <Link
+            href="/admin/blogs/authors"
+            className="rounded-lg border border-amber-200 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-50"
+          >
+            Manage Authors
+          </Link>
+          <Link
             href="/admin/blogs/new"
             className="rounded-lg bg-gradient-warm px-4 py-2 text-sm font-semibold text-white"
           >

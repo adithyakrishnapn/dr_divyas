@@ -42,7 +42,7 @@ export function buildMetadata({
     openGraph: {
       title: resolvedTitle,
       description,
-      url,
+      url: canonical,
       siteName: siteConfig.name,
       locale: "en_IN",
       type: "website",

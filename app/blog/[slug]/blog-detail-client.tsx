@@ -5,13 +5,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Calendar, Clock, ArrowLeft } from "lucide-react";
-import type { BlogPost } from "@/lib/blog";
+import type { BlogAuthor, BlogPost } from "@/lib/blog";
+import { siteConfig } from "@/lib/site";
 
 type BlogDetailClientProps = {
   post: BlogPost;
+  author: BlogAuthor;
+  references: string[];
 };
 
-export function BlogDetailClient({ post }: BlogDetailClientProps) {
+export function BlogDetailClient({ post, author, references }: BlogDetailClientProps) {
   useEffect(() => {
     void fetch(`/api/blogs/${post.slug}/view`, { method: "POST" });
   }, [post.slug]);
@@ -234,6 +237,31 @@ export function BlogDetailClient({ post }: BlogDetailClientProps) {
               className="article-content card-premium max-w-none p-12"
               dangerouslySetInnerHTML={{ __html: post.contentHtml }}
             />
+            <section className="card-premium mt-8 p-8" aria-label="Medical author, reviewer, and references">
+              <div className="border-b border-amber-100 pb-6">
+                <p className="text-xs font-bold uppercase tracking-wider text-amber-700">Author & Medical Reviewer</p>
+                <h2 className="mt-2 text-xl font-bold text-slate-900">{author.name}</h2>
+                <p className="text-sm font-medium text-slate-600">
+                  {author.credentials} · {author.role} · Registration No: {author.registrationNumber} ({author.registrationAuthority})
+                </p>
+                <p className="mt-3 text-sm text-slate-600">
+                  Reviewed by {siteConfig.doctor.name}, {siteConfig.doctor.degree} (Registration No: {siteConfig.doctor.regNo}, Tamil Nadu Medical Council).
+                  Last reviewed: {new Date(post.reviewedAt ?? post.date).toLocaleDateString("en-IN", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })}.
+                </p>
+              </div>
+              <div className="pt-6">
+                <h2 className="text-lg font-bold text-amber-900">Medical References</h2>
+                <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">
+                  {references.map((reference, index) => (
+                    <li key={`${index}-${reference}`}>{reference}</li>
+                  ))}
+                </ol>
+              </div>
+            </section>
           </motion.div>
         </div>
       </section>

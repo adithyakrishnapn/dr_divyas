@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { UploadCloud, Image as ImageIcon, Loader2, X, Link as LinkIcon } from "lucide-react";
+import { UploadCloud, Loader2, X, Link as LinkIcon } from "lucide-react";
+import type { BlogAuthor } from "@/lib/blog";
 
 
 type FormState = {
@@ -17,10 +18,14 @@ type FormState = {
   canonicalUrl: string;
   contentHtml: string;
   published: boolean;
+  authorId: string;
+  reviewedAt: string;
+  references: string;
 };
 
 type BlogEditorFormProps = {
   mode: "create" | "edit";
+  authors: BlogAuthor[];
   initialValues?: Partial<FormState>;
   currentSlug?: string;
   submitLabel?: string;
@@ -37,6 +42,9 @@ const initialState: FormState = {
   canonicalUrl: "",
   contentHtml: "",
   published: true,
+  authorId: "",
+  reviewedAt: new Date().toISOString().slice(0, 10),
+  references: "",
 };
 
 function slugify(value: string) {
@@ -48,24 +56,28 @@ function slugify(value: string) {
     .replace(/-+/g, "-");
 }
 
-function getInitialState(initialValues?: Partial<FormState>): FormState {
+function getInitialState(initialValues: Partial<FormState> | undefined, authors: BlogAuthor[]): FormState {
   return {
     ...initialState,
     ...initialValues,
     keywords: initialValues?.keywords ?? "",
     canonicalUrl: initialValues?.canonicalUrl ?? "",
     published: initialValues?.published ?? true,
+    authorId: initialValues?.authorId ?? authors[0]?.id ?? "",
+    reviewedAt: initialValues?.reviewedAt ?? new Date().toISOString().slice(0, 10),
+    references: initialValues?.references ?? "",
   };
 }
 
 export function BlogEditorForm({
   mode,
+  authors,
   initialValues,
   currentSlug,
   submitLabel,
 }: BlogEditorFormProps) {
   const router = useRouter();
-  const [state, setState] = useState<FormState>(getInitialState(initialValues));
+  const [state, setState] = useState<FormState>(() => getInitialState(initialValues, authors));
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
   const [dragActive, setDragActive] = useState(false);
@@ -155,6 +167,8 @@ export function BlogEditorForm({
         // Send blank string when no custom canonical is set — the API treats
         // empty string as absent, restoring self-referencing canonical behaviour.
         canonicalUrl: state.canonicalUrl.trim() || "",
+        authorId: state.authorId || authors[0]?.id,
+        references: state.references.split(/\r?\n/).map((reference) => reference.trim()).filter(Boolean),
       }),
     });
 
@@ -205,9 +219,44 @@ export function BlogEditorForm({
           >
             Manage Blogs
           </Link>
+          <Link
+            href="/admin/blogs/authors"
+            className="rounded-lg border border-amber-200 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-50"
+          >
+            Manage Authors
+          </Link>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label htmlFor="blog-author" className="mb-1 block text-sm font-semibold text-amber-900">Author</label>
+            <select
+              id="blog-author"
+              required
+              value={state.authorId}
+              onChange={(event) => setState((prev) => ({ ...prev, authorId: event.target.value }))}
+              className="w-full rounded-lg border border-amber-200 bg-white px-3 py-2 focus:border-amber-600 focus:outline-none"
+            >
+              {authors.map((author) => (
+                <option key={author.id} value={author.id}>
+                  {author.name} — {author.credentials}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="reviewed-at" className="mb-1 block text-sm font-semibold text-amber-900">Last reviewed</label>
+            <input
+              id="reviewed-at"
+              type="date"
+              required
+              value={state.reviewedAt}
+              onChange={(event) => setState((prev) => ({ ...prev, reviewedAt: event.target.value }))}
+              className="w-full rounded-lg border border-amber-200 px-3 py-2 focus:border-amber-600 focus:outline-none"
+            />
+          </div>
+
           <div className="md:col-span-2">
             <label className="mb-1 block text-sm font-semibold text-amber-900">Title</label>
             <input
@@ -411,6 +460,19 @@ export function BlogEditorForm({
           </div>
 
           <div className="md:col-span-2">
+            <label htmlFor="blog-references" className="mb-1 block text-sm font-semibold text-amber-900">Medical References</label>
+            <textarea
+              id="blog-references"
+              rows={5}
+              value={state.references}
+              onChange={(event) => setState((prev) => ({ ...prev, references: event.target.value }))}
+              placeholder="Add one medical reference per line"
+              className="w-full rounded-lg border border-amber-200 px-3 py-2 focus:border-amber-600 focus:outline-none"
+            />
+            <p className="mt-1 text-xs text-slate-500">Each line will appear as a separate reference beneath the author and reviewer details.</p>
+          </div>
+
+          <div className="md:col-span-2">
             <label className="mb-1 block text-sm font-semibold text-amber-900">Blog Content HTML</label>
             <textarea
               required
@@ -454,6 +516,6 @@ export function BlogEditorForm({
   );
 }
 
-export function NewBlogForm() {
-  return <BlogEditorForm mode="create" submitLabel="Publish Blog" />;
+export function NewBlogForm({ authors }: { authors: BlogAuthor[] }) {
+  return <BlogEditorForm mode="create" authors={authors} submitLabel="Publish Blog" />;
 }

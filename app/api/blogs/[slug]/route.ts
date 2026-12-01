@@ -51,6 +51,11 @@ export async function PATCH(request: Request, context: RouteParams) {
       published: body.published !== false,
       // Blank canonicalUrl clears a previously-set custom canonical (self-referencing resumes).
       canonicalUrl: body.canonicalUrl ? String(body.canonicalUrl).trim() : undefined,
+      authorId: body.authorId ? String(body.authorId).trim() : undefined,
+      reviewedAt: body.reviewedAt ? String(body.reviewedAt).trim() : undefined,
+      references: Array.isArray(body.references)
+        ? body.references.map((item: unknown) => String(item))
+        : [],
     });
 
     return NextResponse.json(post);

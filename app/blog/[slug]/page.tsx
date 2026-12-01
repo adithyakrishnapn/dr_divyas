@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPostBySlug } from "@/lib/blog";
+import {
+  getBlogAuthors,
+  getBlogReferences,
+  getDefaultBlogAuthor,
+  getPostBySlug,
+  type BlogAuthor,
+} from "@/lib/blog";
 import { buildMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
 import { BlogDetailClient } from "./blog-detail-client";
@@ -36,7 +42,7 @@ export async function generateMetadata({ params }: BlogDetailPageProps): Promise
 }
 
 
-function buildBlogSchema(post: NonNullable<Awaited<ReturnType<typeof getPostBySlug>>>) {
+function buildBlogSchema(post: NonNullable<Awaited<ReturnType<typeof getPostBySlug>>>, author: BlogAuthor) {
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -44,11 +50,12 @@ function buildBlogSchema(post: NonNullable<Awaited<ReturnType<typeof getPostBySl
     description: post.description,
     image: post.image,
     datePublished: post.date,
-    dateModified: post.date,
+    dateModified: post.reviewedAt ?? post.date,
     author: {
       "@type": "Person",
-      name: siteConfig.doctor.name,
-      jobTitle: siteConfig.doctor.role,
+      name: author.name,
+      jobTitle: author.role,
+      honorificSuffix: author.credentials,
     },
     publisher: {
       "@type": "MedicalClinic",
@@ -58,7 +65,7 @@ function buildBlogSchema(post: NonNullable<Awaited<ReturnType<typeof getPostBySl
     },
     "mainEntityOfPage": {
       "@type": "WebPage",
-      "@id": `${siteConfig.url}/blog/${post.slug}`,
+      "@id": post.canonicalUrl ?? `${siteConfig.url}/blog/${post.slug}`,
     },
   };
 }
@@ -71,12 +78,15 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
     notFound();
   }
 
+  const authors = await getBlogAuthors();
+  const author = authors.find((item) => item.id === post.authorId) ?? getDefaultBlogAuthor();
+
   return (
     <>
-      <BlogDetailClient post={post} />
+      <BlogDetailClient post={post} author={author} references={getBlogReferences(post)} />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildBlogSchema(post)) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildBlogSchema(post, author)) }}
       />
     </>
   );
