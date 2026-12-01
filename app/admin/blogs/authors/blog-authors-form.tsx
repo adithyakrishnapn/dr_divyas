@@ -38,7 +38,7 @@ export function BlogAuthorsForm({ authors }: { authors: BlogAuthor[] }) {
       }
 
       setError(false);
-      setMessage("Author created. Refresh the page to use them in the blog editor.");
+      setMessage("Profile created. Refresh the page to use it in the blog editor.");
       setValues(emptyAuthor);
     } catch (submitError) {
       setError(true);
@@ -53,8 +53,10 @@ export function BlogAuthorsForm({ authors }: { authors: BlogAuthor[] }) {
       <div className="mx-auto max-w-3xl space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-amber-900">Blog Authors</h1>
-            <p className="mt-2 text-sm text-slate-600">Create author profiles to select when writing or editing a blog.</p>
+            <h1 className="text-3xl font-bold text-amber-900">Blog Authors & Reviewers</h1>
+            <p className="mt-2 text-sm text-slate-600">
+              Create profiles for content authors and medical reviewers. Select each role independently in the blog editor.
+            </p>
           </div>
           <Link
             href="/admin/blogs"
@@ -65,7 +67,7 @@ export function BlogAuthorsForm({ authors }: { authors: BlogAuthor[] }) {
         </div>
 
         <section className="rounded-2xl bg-white p-8 shadow-xl">
-          <h2 className="text-xl font-bold text-amber-900">Create an author</h2>
+          <h2 className="text-xl font-bold text-amber-900">Create a profile</h2>
           <form onSubmit={handleSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-semibold text-amber-900">
               Name
@@ -79,7 +81,6 @@ export function BlogAuthorsForm({ authors }: { authors: BlogAuthor[] }) {
             <label className="text-sm font-semibold text-amber-900">
               Credentials
               <input
-                required
                 value={values.credentials}
                 onChange={(event) => setValues((current) => ({ ...current, credentials: event.target.value }))}
                 placeholder="MD (DVL)"
@@ -99,7 +100,6 @@ export function BlogAuthorsForm({ authors }: { authors: BlogAuthor[] }) {
             <label className="text-sm font-semibold text-amber-900">
               Registration number
               <input
-                required
                 value={values.registrationNumber}
                 onChange={(event) => setValues((current) => ({ ...current, registrationNumber: event.target.value }))}
                 className="mt-1 w-full rounded-lg border border-amber-200 px-3 py-2 font-normal"
@@ -108,7 +108,6 @@ export function BlogAuthorsForm({ authors }: { authors: BlogAuthor[] }) {
             <label className="text-sm font-semibold text-amber-900">
               Registration authority
               <input
-                required
                 value={values.registrationAuthority}
                 onChange={(event) => setValues((current) => ({ ...current, registrationAuthority: event.target.value }))}
                 placeholder="Tamil Nadu Medical Council"
@@ -120,20 +119,24 @@ export function BlogAuthorsForm({ authors }: { authors: BlogAuthor[] }) {
               disabled={saving}
               className="rounded-lg bg-gradient-warm px-4 py-3 font-semibold text-white disabled:opacity-60 sm:col-span-2"
             >
-              {saving ? "Creating..." : "Create Author"}
+              {saving ? "Creating..." : "Create Profile"}
             </button>
           </form>
           {message ? <p role="status" className={`mt-4 text-sm ${error ? "text-rose-700" : "text-emerald-700"}`}>{message}</p> : null}
         </section>
 
         <section className="rounded-2xl bg-white p-8 shadow-xl">
-          <h2 className="text-xl font-bold text-amber-900">Available authors</h2>
+          <h2 className="text-xl font-bold text-amber-900">Available author and reviewer profiles</h2>
           <ul className="mt-4 divide-y divide-slate-100">
             {authors.map((author) => (
               <li key={author.id} className="py-4">
-                <p className="font-semibold text-slate-900">{author.name} — {author.credentials}</p>
+                <p className="font-semibold text-slate-900">
+                  {author.name}{author.credentials ? ` — ${author.credentials}` : ""}
+                </p>
                 <p className="text-sm text-slate-600">
-                  {author.role} · Registration No: {author.registrationNumber} ({author.registrationAuthority})
+                  {author.role}
+                  {author.registrationNumber ? ` · Registration No: ${author.registrationNumber}` : ""}
+                  {author.registrationAuthority ? ` (${author.registrationAuthority})` : ""}
                 </p>
               </li>
             ))}

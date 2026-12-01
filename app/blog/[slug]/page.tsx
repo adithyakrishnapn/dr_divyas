@@ -4,6 +4,7 @@ import {
   getBlogAuthors,
   getBlogReferences,
   getDefaultBlogAuthor,
+  getDefaultBlogReviewer,
   getPostBySlug,
   type BlogAuthor,
 } from "@/lib/blog";
@@ -42,7 +43,11 @@ export async function generateMetadata({ params }: BlogDetailPageProps): Promise
 }
 
 
-function buildBlogSchema(post: NonNullable<Awaited<ReturnType<typeof getPostBySlug>>>, author: BlogAuthor) {
+function buildBlogSchema(
+  post: NonNullable<Awaited<ReturnType<typeof getPostBySlug>>>,
+  author: BlogAuthor,
+  reviewer: BlogAuthor,
+) {
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -51,11 +56,20 @@ function buildBlogSchema(post: NonNullable<Awaited<ReturnType<typeof getPostBySl
     image: post.image,
     datePublished: post.date,
     dateModified: post.reviewedAt ?? post.date,
-    author: {
+    author:
+      author.id === getDefaultBlogAuthor().id
+        ? { "@type": "Organization", name: author.name }
+        : {
+            "@type": "Person",
+            name: author.name,
+            jobTitle: author.role,
+            honorificSuffix: author.credentials || undefined,
+          },
+    reviewedBy: {
       "@type": "Person",
-      name: author.name,
-      jobTitle: author.role,
-      honorificSuffix: author.credentials,
+      name: reviewer.name,
+      jobTitle: reviewer.role,
+      honorificSuffix: reviewer.credentials || undefined,
     },
     publisher: {
       "@type": "MedicalClinic",
@@ -80,13 +94,14 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
 
   const authors = await getBlogAuthors();
   const author = authors.find((item) => item.id === post.authorId) ?? getDefaultBlogAuthor();
+  const reviewer = authors.find((item) => item.id === post.reviewerId) ?? getDefaultBlogReviewer();
 
   return (
     <>
-      <BlogDetailClient post={post} author={author} references={getBlogReferences(post)} />
+      <BlogDetailClient post={post} author={author} reviewer={reviewer} references={getBlogReferences(post)} />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildBlogSchema(post, author)) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildBlogSchema(post, author, reviewer)) }}
       />
     </>
   );

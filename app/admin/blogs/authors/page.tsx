@@ -5,8 +5,8 @@ import { buildMetadata } from "@/lib/seo";
 import { BlogAuthorsForm } from "./blog-authors-form";
 
 export const metadata: Metadata = buildMetadata({
-  title: "Blog Authors",
-  description: "Create and manage authors available in the clinic blog editor.",
+  title: "Blog Authors & Reviewers",
+  description: "Create profiles for authors and reviewers available in the clinic blog editor.",
   path: "/admin/blogs/authors",
 });
 

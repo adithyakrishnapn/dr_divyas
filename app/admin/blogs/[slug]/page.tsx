@@ -50,6 +50,7 @@ export default async function BlogEditPage({ params }: BlogEditPageProps) {
         contentHtml: post.contentHtml,
         published: post.published,
         authorId: post.authorId,
+        reviewerId: post.reviewerId,
         reviewedAt: post.reviewedAt ?? post.date,
         references: post.references?.join("\n") ?? "",
       }}

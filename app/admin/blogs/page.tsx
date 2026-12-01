@@ -29,7 +29,7 @@ export default async function AdminBlogsPage() {
             href="/admin/blogs/authors"
             className="rounded-lg border border-amber-200 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-50"
           >
-            Manage Authors
+            Manage Authors & Reviewers
           </Link>
           <Link
             href="/admin/blogs/new"

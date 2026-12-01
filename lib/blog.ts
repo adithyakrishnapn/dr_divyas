@@ -20,6 +20,7 @@ export type BlogPost = {
   /** Custom canonical URL. When blank or absent, the page self-references as canonical. */
   canonicalUrl?: string;
   authorId?: string;
+  reviewerId?: string;
   reviewedAt?: string;
   references?: string[];
 };
@@ -48,6 +49,7 @@ type FirestoreBlogDoc = {
   views?: number;
   canonicalUrl?: string;
   authorId?: string;
+  reviewerId?: string;
   reviewedAt?: string;
   references?: string[];
 };
@@ -65,6 +67,7 @@ export type CreateBlogInput = {
   /** Optional custom canonical URL. Leave blank for self-referencing canonical. */
   canonicalUrl?: string;
   authorId?: string;
+  reviewerId?: string;
   reviewedAt?: string;
   references?: string[];
 };
@@ -134,7 +137,9 @@ const BLOG_COLLECTION = "blogs";
 const BLOG_AUTHOR_COLLECTION = "blogAuthors";
 const LOCAL_BLOG_STORE_PATH = path.join(process.cwd(), "data", "blogs.json");
 const LOCAL_BLOG_AUTHORS_PATH = path.join(process.cwd(), "data", "blog-authors.json");
-const DEFAULT_BLOG_AUTHOR_ID = "dr-divya-shanmugam";
+const DEFAULT_BLOG_AUTHOR_ID = "clinic-content-team";
+const DEFAULT_BLOG_REVIEWER_ID = "dr-divya-shanmugam";
+const LEGACY_DEFAULT_BLOG_AUTHOR_ID = DEFAULT_BLOG_REVIEWER_ID;
 const LEGACY_HAIR_LOSS_SLUG = "best-dermatologist-coimbatore-hair-loss-treatment";
 const DEFAULT_BLOG_REFERENCES = [
   "American Academy of Dermatology Association. Patient education resources. https://www.aad.org/public",
@@ -270,11 +275,33 @@ export function ensureHeadingIds(html: string): string {
 export function getDefaultBlogAuthor(): BlogAuthor {
   return {
     id: DEFAULT_BLOG_AUTHOR_ID,
+    name: "Clinic Content Team",
+    credentials: "",
+    role: "Content writer at Dr. Divya's Skin & Hair Clinic",
+    registrationNumber: "",
+    registrationAuthority: "",
+  };
+}
+
+export function getDefaultBlogReviewer(): BlogAuthor {
+  return {
+    id: DEFAULT_BLOG_REVIEWER_ID,
     name: "Dr. Divya Shanmugam",
     credentials: "MD (DVL)",
     role: "Dermatologist & Trichologist",
     registrationNumber: "112496",
     registrationAuthority: "Tamil Nadu Medical Council",
+  };
+}
+
+function normalizePostAuthors<T extends BlogPost>(post: T): T {
+  return {
+    ...post,
+    authorId:
+      !post.reviewerId || !post.authorId || post.authorId === LEGACY_DEFAULT_BLOG_AUTHOR_ID
+        ? DEFAULT_BLOG_AUTHOR_ID
+        : post.authorId,
+    reviewerId: post.reviewerId || DEFAULT_BLOG_REVIEWER_ID,
   };
 }
 
@@ -346,7 +373,11 @@ function mapFirestorePost(data: FirestoreBlogDoc): BlogPost | null {
     published: data.published ?? true,
     views: Number(data.views ?? 0),
     canonicalUrl: normalizeCanonicalUrl(data.canonicalUrl),
-    authorId: data.authorId || DEFAULT_BLOG_AUTHOR_ID,
+    authorId:
+      !data.reviewerId || !data.authorId || data.authorId === LEGACY_DEFAULT_BLOG_AUTHOR_ID
+        ? DEFAULT_BLOG_AUTHOR_ID
+        : data.authorId,
+    reviewerId: data.reviewerId || DEFAULT_BLOG_REVIEWER_ID,
     reviewedAt: data.reviewedAt || data.date,
     references: normalizeReferences(data.references),
   };
@@ -367,6 +398,7 @@ function toFirestoreBlogDoc(payload: FirestoreBlogDoc) {
     views: payload.views ?? 0,
     canonicalUrl: payload.canonicalUrl ?? null,
     authorId: payload.authorId ?? DEFAULT_BLOG_AUTHOR_ID,
+    reviewerId: payload.reviewerId ?? DEFAULT_BLOG_REVIEWER_ID,
     reviewedAt: payload.reviewedAt ?? payload.date,
     references: normalizeReferences(payload.references),
   };
@@ -646,6 +678,7 @@ const hairLossPost: BlogPost = {
   published: true,
   views: 0,
   authorId: DEFAULT_BLOG_AUTHOR_ID,
+  reviewerId: DEFAULT_BLOG_REVIEWER_ID,
   reviewedAt: "2026-04-20",
   references: DEFAULT_BLOG_REFERENCES,
 };
@@ -807,6 +840,7 @@ const hairLossMenPost: BlogPost = {
   published: true,
   views: 0,
   authorId: DEFAULT_BLOG_AUTHOR_ID,
+  reviewerId: DEFAULT_BLOG_REVIEWER_ID,
   reviewedAt: "2026-05-10",
   references: DEFAULT_BLOG_REFERENCES,
 };
@@ -848,11 +882,13 @@ async function writeLocalAuthors(authors: BlogAuthor[]) {
 }
 
 export async function getBlogAuthors(): Promise<BlogAuthor[]> {
-  const defaultAuthor = getDefaultBlogAuthor();
+  const defaultAuthors = [getDefaultBlogAuthor(), getDefaultBlogReviewer()];
   const localAuthors = await readLocalAuthors();
+  const isDefaultAuthor = (author: BlogAuthor) =>
+    defaultAuthors.some((defaultAuthor) => defaultAuthor.id === author.id);
 
   if (!isFirebaseAdminConfigured()) {
-    return [defaultAuthor, ...localAuthors.filter((author) => author.id !== defaultAuthor.id)];
+    return [...defaultAuthors, ...localAuthors.filter((author) => !isDefaultAuthor(author))];
   }
 
   try {
@@ -868,10 +904,10 @@ export async function getBlogAuthors(): Promise<BlogAuthor[]> {
         registrationAuthority: String(data.registrationAuthority ?? ""),
       };
     });
-    return [defaultAuthor, ...firestoreAuthors.filter((author) => author.id !== defaultAuthor.id)];
+    return [...defaultAuthors, ...firestoreAuthors.filter((author) => !isDefaultAuthor(author))];
   } catch (error) {
     console.error("Failed to load blog authors from Firestore.", error);
-    return [defaultAuthor, ...localAuthors.filter((author) => author.id !== defaultAuthor.id)];
+    return [...defaultAuthors, ...localAuthors.filter((author) => !isDefaultAuthor(author))];
   }
 }
 
@@ -885,8 +921,8 @@ export async function createBlogAuthor(input: Omit<BlogAuthor, "id">): Promise<B
     registrationAuthority: input.registrationAuthority.trim(),
   };
 
-  if (!author.name || !author.credentials || !author.role || !author.registrationNumber || !author.registrationAuthority) {
-    throw new Error("Complete all author details before saving.");
+  if (!author.name || !author.role) {
+    throw new Error("Enter a name and role before saving this profile.");
   }
 
   const currentAuthors = await getBlogAuthors();
@@ -916,7 +952,7 @@ export async function createBlogAuthor(input: Omit<BlogAuthor, "id">): Promise<B
 async function assertBlogAuthorExists(authorId: string) {
   const authors = await getBlogAuthors();
   if (!authors.some((author) => author.id === authorId)) {
-    throw new Error("Select a valid blog author.");
+    throw new Error("Select a valid author and medical reviewer.");
   }
 }
 
@@ -1041,7 +1077,7 @@ export async function getPostBySlug(slug: string) {
   const localPost = (await readLocalPosts()).find((post) => post.slug === normalizedSlug);
   if (localPost) {
     return {
-      ...localPost,
+      ...normalizePostAuthors(localPost),
       contentHtml: sanitizeHtml(ensureHeadingIds(localPost.contentHtml), sanitizeOptions),
     };
   }
@@ -1056,7 +1092,9 @@ export async function getAllPostsForSitemap() {
 export async function createBlogPost(input: CreateBlogInput) {
   const normalizedSlug = input.slug.trim().toLowerCase();
   const authorId = input.authorId?.trim() || DEFAULT_BLOG_AUTHOR_ID;
+  const reviewerId = input.reviewerId?.trim() || DEFAULT_BLOG_REVIEWER_ID;
   await assertBlogAuthorExists(authorId);
+  await assertBlogAuthorExists(reviewerId);
 
   const cleanHtml = sanitizeHtml(ensureHeadingIds(input.contentHtml), sanitizeOptions);
   const payload: FirestoreBlogDoc = {
@@ -1074,6 +1112,7 @@ export async function createBlogPost(input: CreateBlogInput) {
     views: 0,
     canonicalUrl: normalizeCanonicalUrl(input.canonicalUrl),
     authorId,
+    reviewerId,
     reviewedAt: input.reviewedAt?.trim() || new Date().toISOString().slice(0, 10),
     references: normalizeReferences(input.references),
   };
@@ -1156,7 +1195,9 @@ export async function updateBlogPost(currentSlug: string, input: UpdateBlogInput
   const normalizedCurrentSlug = currentSlug.trim().toLowerCase();
   const normalizedNextSlug = input.slug.trim().toLowerCase();
   const authorId = input.authorId?.trim() || DEFAULT_BLOG_AUTHOR_ID;
+  const reviewerId = input.reviewerId?.trim() || DEFAULT_BLOG_REVIEWER_ID;
   await assertBlogAuthorExists(authorId);
+  await assertBlogAuthorExists(reviewerId);
   const cleanHtml = sanitizeHtml(ensureHeadingIds(input.contentHtml), sanitizeOptions);
   const existingPost = await findAnyPostBySlug(normalizedCurrentSlug);
 
@@ -1178,6 +1219,7 @@ export async function updateBlogPost(currentSlug: string, input: UpdateBlogInput
     readTime: getReadTimeFromHtml(cleanHtml),
     canonicalUrl: normalizeCanonicalUrl(input.canonicalUrl),
     authorId,
+    reviewerId,
     reviewedAt: input.reviewedAt?.trim() || existingPost.reviewedAt || existingPost.date,
     references: normalizeReferences(input.references),
   };

@@ -35,6 +35,7 @@ export async function POST(request: Request) {
       // canonicalUrl: empty string is treated the same as absent (self-referencing).
       canonicalUrl: body.canonicalUrl ? String(body.canonicalUrl).trim() : undefined,
       authorId: body.authorId ? String(body.authorId).trim() : undefined,
+      reviewerId: body.reviewerId ? String(body.reviewerId).trim() : undefined,
       reviewedAt: body.reviewedAt ? String(body.reviewedAt).trim() : undefined,
       references: Array.isArray(body.references)
         ? body.references.map((item: unknown) => String(item))

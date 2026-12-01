@@ -6,15 +6,15 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Calendar, Clock, ArrowLeft } from "lucide-react";
 import type { BlogAuthor, BlogPost } from "@/lib/blog";
-import { siteConfig } from "@/lib/site";
 
 type BlogDetailClientProps = {
   post: BlogPost;
   author: BlogAuthor;
+  reviewer: BlogAuthor;
   references: string[];
 };
 
-export function BlogDetailClient({ post, author, references }: BlogDetailClientProps) {
+export function BlogDetailClient({ post, author, reviewer, references }: BlogDetailClientProps) {
   useEffect(() => {
     void fetch(`/api/blogs/${post.slug}/view`, { method: "POST" });
   }, [post.slug]);
@@ -239,13 +239,20 @@ export function BlogDetailClient({ post, author, references }: BlogDetailClientP
             />
             <section className="card-premium mt-8 p-8" aria-label="Medical author, reviewer, and references">
               <div className="border-b border-amber-100 pb-6">
-                <p className="text-xs font-bold uppercase tracking-wider text-amber-700">Author & Medical Reviewer</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-amber-700">Content author</p>
                 <h2 className="mt-2 text-xl font-bold text-slate-900">{author.name}</h2>
                 <p className="text-sm font-medium text-slate-600">
-                  {author.credentials} · {author.role} · Registration No: {author.registrationNumber} ({author.registrationAuthority})
+                  {author.credentials ? `${author.credentials} · ` : ""}
+                  {author.role}
                 </p>
                 <p className="mt-3 text-sm text-slate-600">
-                  Reviewed by {siteConfig.doctor.name}, {siteConfig.doctor.degree} (Registration No: {siteConfig.doctor.regNo}, Tamil Nadu Medical Council).
+                  <strong>Medically reviewed by {reviewer.name}</strong>
+                  {reviewer.credentials ? `, ${reviewer.credentials}` : ""}
+                  {reviewer.role ? ` (${reviewer.role})` : ""}
+                  {reviewer.registrationNumber
+                    ? ` · Registration No: ${reviewer.registrationNumber}${reviewer.registrationAuthority ? ` (${reviewer.registrationAuthority})` : ""}`
+                    : ""}
+                  .
                   Last reviewed: {new Date(post.reviewedAt ?? post.date).toLocaleDateString("en-IN", {
                     year: "numeric",
                     month: "long",

@@ -19,6 +19,7 @@ type FormState = {
   contentHtml: string;
   published: boolean;
   authorId: string;
+  reviewerId: string;
   reviewedAt: string;
   references: string;
 };
@@ -42,7 +43,8 @@ const initialState: FormState = {
   canonicalUrl: "",
   contentHtml: "",
   published: true,
-  authorId: "",
+  authorId: "clinic-content-team",
+  reviewerId: "dr-divya-shanmugam",
   reviewedAt: new Date().toISOString().slice(0, 10),
   references: "",
 };
@@ -64,6 +66,7 @@ function getInitialState(initialValues: Partial<FormState> | undefined, authors:
     canonicalUrl: initialValues?.canonicalUrl ?? "",
     published: initialValues?.published ?? true,
     authorId: initialValues?.authorId ?? authors[0]?.id ?? "",
+    reviewerId: initialValues?.reviewerId ?? "dr-divya-shanmugam",
     reviewedAt: initialValues?.reviewedAt ?? new Date().toISOString().slice(0, 10),
     references: initialValues?.references ?? "",
   };
@@ -168,6 +171,7 @@ export function BlogEditorForm({
         // empty string as absent, restoring self-referencing canonical behaviour.
         canonicalUrl: state.canonicalUrl.trim() || "",
         authorId: state.authorId || authors[0]?.id,
+        reviewerId: state.reviewerId,
         references: state.references.split(/\r?\n/).map((reference) => reference.trim()).filter(Boolean),
       }),
     });
@@ -223,13 +227,13 @@ export function BlogEditorForm({
             href="/admin/blogs/authors"
             className="rounded-lg border border-amber-200 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-50"
           >
-            Manage Authors
+            Manage Authors & Reviewers
           </Link>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label htmlFor="blog-author" className="mb-1 block text-sm font-semibold text-amber-900">Author</label>
+            <label htmlFor="blog-author" className="mb-1 block text-sm font-semibold text-amber-900">Content author</label>
             <select
               id="blog-author"
               required
@@ -239,7 +243,24 @@ export function BlogEditorForm({
             >
               {authors.map((author) => (
                 <option key={author.id} value={author.id}>
-                  {author.name} — {author.credentials}
+                  {author.name} — {author.role}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="blog-reviewer" className="mb-1 block text-sm font-semibold text-amber-900">Medical reviewer</label>
+            <select
+              id="blog-reviewer"
+              required
+              value={state.reviewerId}
+              onChange={(event) => setState((prev) => ({ ...prev, reviewerId: event.target.value }))}
+              className="w-full rounded-lg border border-amber-200 bg-white px-3 py-2 focus:border-amber-600 focus:outline-none"
+            >
+              {authors.map((reviewer) => (
+                <option key={reviewer.id} value={reviewer.id}>
+                  {reviewer.name} — {reviewer.credentials || reviewer.role}
                 </option>
               ))}
             </select>
