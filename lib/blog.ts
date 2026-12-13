@@ -1247,7 +1247,7 @@ export async function updateBlogPost(currentSlug: string, input: UpdateBlogInput
         }
 
         await snapshot.docs[0].ref.update({
-          ...nextPost,
+          ...toFirestoreBlogDoc(nextPost),
           updatedAt: FieldValue.serverTimestamp(),
         });
 
