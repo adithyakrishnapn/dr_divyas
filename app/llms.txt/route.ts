@@ -2,13 +2,13 @@ import { getAllPostsForSitemap } from "@/lib/blog";
 import { siteConfig } from "@/lib/site";
 
 // This route handler serves /llms.txt following the llms.txt v2 specification
-// (https://llmstxt.org). The file is generated at request time so that newly
-// published blog posts are included automatically.
+// (https://llmstxt.org). Cached via ISR (hourly fallback) and invalidated on-demand
+// via revalidatePath("/llms.txt") whenever blog posts are created, updated, or deleted.
 //
 // Convention: App Router places this at app/llms.txt/route.ts, which Next.js
 // maps to the URL path /llms.txt. The directory name IS the URL segment.
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 const BASE = siteConfig.url; // https://www.drdivyas.in
 

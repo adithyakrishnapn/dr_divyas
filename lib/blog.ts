@@ -1,4 +1,5 @@
 import { FieldValue } from "firebase-admin/firestore";
+import { revalidatePath } from "next/cache";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import sanitizeHtml from "sanitize-html";
@@ -1364,4 +1365,10 @@ export async function incrementBlogViews(slug: string) {
   );
 
   await writeLocalPosts(nextPosts);
+}
+
+/** Revalidate cached discovery endpoints after blog posts are created, updated, or deleted. */
+export function revalidateBlogDiscoveryRoutes() {
+  revalidatePath("/sitemap.xml");
+  revalidatePath("/llms.txt");
 }

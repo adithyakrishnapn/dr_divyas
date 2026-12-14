@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { deleteBlogPost, getPostBySlug, updateBlogPost } from "@/lib/blog";
+import {
+  deleteBlogPost,
+  getPostBySlug,
+  revalidateBlogDiscoveryRoutes,
+  updateBlogPost,
+} from "@/lib/blog";
 import { getAdminSession } from "@/lib/auth";
 
 type RouteParams = {
@@ -59,6 +64,8 @@ export async function PATCH(request: Request, context: RouteParams) {
         : [],
     });
 
+    revalidateBlogDiscoveryRoutes();
+
     return NextResponse.json(post);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to update blog post.";
@@ -78,6 +85,7 @@ export async function DELETE(_request: Request, context: RouteParams) {
 
   try {
     await deleteBlogPost(slug);
+    revalidateBlogDiscoveryRoutes();
     return NextResponse.json({ ok: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to delete blog post.";

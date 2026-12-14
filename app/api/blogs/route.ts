@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createBlogPost, getPublishedPosts } from "@/lib/blog";
+import { createBlogPost, getPublishedPosts, revalidateBlogDiscoveryRoutes } from "@/lib/blog";
 import { getAdminSession } from "@/lib/auth";
 
 export async function GET() {
@@ -41,6 +41,8 @@ export async function POST(request: Request) {
         ? body.references.map((item: unknown) => String(item))
         : [],
     });
+
+    revalidateBlogDiscoveryRoutes();
 
     return NextResponse.json(post, { status: 201 });
   } catch (error) {

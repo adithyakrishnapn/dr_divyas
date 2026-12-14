@@ -4,6 +4,10 @@ import { localAreaPages } from "@/lib/local-area-pages";
 import { seoLandingPageSlugs } from "@/lib/seo-landing-pages";
 import { siteConfig } from "@/lib/site";
 
+// Serve a cached sitemap with hourly ISR and immediate on-demand invalidation
+// via revalidatePath("/sitemap.xml") when blog posts change.
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = await getAllPostsForSitemap();
 
